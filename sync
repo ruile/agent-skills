@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Preview or apply live skill links for this checkout."""
+import argparse
+import os
+from pathlib import Path
+import sys
+
+
+SOURCE = Path(__file__).resolve().parent / "skills"
+
+
+def destinations():
+    home = Path.home()
+    if not home.is_absolute():
+        raise ValueError("HOME must be absolute")
+    claude = Path(os.environ.get("CLAUDE_CONFIG_DIR") or home / ".claude")
+    if not claude.is_absolute():
+        raise ValueError("CLAUDE_CONFIG_DIR must be absolute")
+    hub = home / ".agents" / "skills"
+    roots = [hub]
+    local = claude / "skills"
+    if local.resolve() != hub.resolve():
+        roots.append(local)
+    for root in roots:
+        for directory in (root.parent, root):
+            if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
+                raise ValueError(f"Preserved unexpected directory or alias: {directory}")
+    return roots
+
+
+def plan(names, remove):
+    roots = destinations()
+    changes = []
+    conflicts = []
+    for name in names:
+        source = SOURCE / name
+        for root in roots:
+            link = root / name
+            if link.is_symlink() and os.readlink(link) == str(source):
+                if remove:
+                    changes.append((link, source))
+            elif link.is_symlink() or link.exists():
+                if not remove:
+                    conflicts.append(link)
+            elif not remove:
+                changes.append((link, source))
+    if conflicts:
+        raise ValueError("No changes made. Already installed elsewhere:\n" +
+                         "\n".join(f"  {path}" for path in conflicts))
+    return changes
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apply", action="store_true", help="make the changes shown")
+    parser.add_argument("--remove", action="store_true", help="unlink exact matches only")
+    parser.add_argument("skills", nargs="*", help="skill names (default: all)")
+    args = parser.parse_args()
+    available = {p.name for p in SOURCE.iterdir()
+                 if not p.is_symlink() and (p / "SKILL.md").is_file()}
+    names = set(args.skills) or available
+    if names - available:
+        parser.error("unknown skills: " + ", ".join(sorted(names - available)))
+    changes = plan(sorted(names), args.remove)
+    if not changes:
+        print("Nothing to change.")
+        return
+    for link, source in changes:
+        print("Unlink" if args.remove else "Link", link, "->", source)
+    if not args.apply:
+        print("Preview only. Add --apply to proceed.")
+        return
+    for link, source in changes:
+        if args.remove:
+            if not link.is_symlink() or os.readlink(link) != str(source):
+                raise ValueError(f"Link changed during removal. Preserved {link}")
+            link.unlink()
+        else:
+            link.parent.mkdir(parents=True, exist_ok=True)
+            link.symlink_to(source, target_is_directory=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError) as error:
+        sys.exit(str(error))

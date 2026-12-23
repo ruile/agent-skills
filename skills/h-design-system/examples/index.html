@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reading list</title>
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--ds-surface);
+      color: var(--ds-text);
+      font: 1rem/1.55 var(--ds-font-body);
+    }
+    main {
+      width: min(100%, 52rem);
+      margin-inline: auto;
+      padding: clamp(1rem, 4vw, 2rem);
+    }
+    .heading, .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--ds-space-2) var(--ds-space-3);
+    }
+    h1, h2 {
+      margin: 0;
+      font: 500 clamp(1.75rem, 5vw, 2.6rem)/1.15 var(--ds-font-heading);
+      overflow-wrap: anywhere;
+    }
+    h2 { font-size: 1.65rem; }
+    .appearance {
+      display: flex;
+      align-items: center;
+      gap: var(--ds-space-2);
+      color: var(--ds-muted);
+    }
+    .list {
+      list-style: none;
+      margin: var(--ds-space-4) 0 var(--ds-space-3);
+      padding: 0;
+      display: grid;
+      gap: var(--ds-space-2);
+    }
+    button, select {
+      min-height: 2.75rem;
+      border: 1px solid var(--ds-border);
+      border-radius: var(--ds-radius-control);
+      padding: var(--ds-space-1) var(--ds-space-2);
+      font: inherit;
+      color: var(--ds-text);
+      background: var(--ds-raised);
+      transition: background-color var(--ds-duration-fast) var(--ds-ease),
+        border-color var(--ds-duration-fast) var(--ds-ease);
+    }
+    button { cursor: pointer; }
+    button:hover { border-color: var(--ds-action); }
+    :focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 3px; }
+    .reading-item {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--ds-space-2);
+      padding: var(--ds-space-3);
+      text-align: start;
+      overflow-wrap: anywhere;
+    }
+    .reading-item[aria-pressed="true"] {
+      background: var(--ds-selection);
+      color: var(--ds-on-selection);
+      border-color: var(--ds-action);
+    }
+    .selection-indicator {
+      visibility: hidden;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    [aria-pressed="true"] .selection-indicator { visibility: visible; }
+    .primary {
+      background: var(--ds-action);
+      color: var(--ds-on-action);
+      border-color: var(--ds-action);
+      font-weight: 600;
+    }
+    .primary:hover { background: color-mix(in srgb, var(--ds-action) 90%, var(--ds-text)); }
+    dialog {
+      width: min(34rem, calc(100% - 2rem));
+      max-height: calc(100dvh - 2rem);
+      border: 1px solid var(--ds-border);
+      border-radius: var(--ds-radius-surface);
+      padding: var(--ds-space-3);
+      background: var(--ds-raised);
+      color: var(--ds-text);
+    }
+    dialog::backdrop { background: rgb(0 0 0 / 50%); }
+    dialog p { color: var(--ds-muted); }
+    .actions { justify-content: flex-end; }
+    @media (prefers-reduced-motion: reduce) {
+      button, select { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="heading">
+      <h1>Reading list</h1>
+      <label class="appearance">
+        Appearance
+        <select id="appearance">
+          <option value="auto">Automatic</option>
+          <option value="transition">Golden hour</option>
+          <option value="day">Daylight</option>
+          <option value="evening">Evening</option>
+          <option value="night">Night</option>
+        </select>
+      </label>
+    </header>
+    <ul class="list" aria-label="Reading items"></ul>
+    <div class="actions">
+      <button class="primary" id="open-reading" type="button">Read</button>
+    </div>
+  </main>
+  <dialog aria-labelledby="reading-title">
+    <h2 id="reading-title"></h2>
+    <p id="reading-description"></p>
+    <form class="actions" method="dialog"><button>Close</button></form>
+  </dialog>
+  <script type="module">
+    const readings = [
+      {
+        title: 'How city trees cool the streets around them',
+        description: 'A study of shade, surface temperatures, and how streets retain heat after sunset.',
+      },
+      {
+        title: 'A field guide to reading the small signs of seasonal change in urban parks and gardens',
+        description: 'A practical guide to observing buds, insects, and bird calls on ordinary routes through a city.',
+      },
+      {
+        title: 'The history of public reading rooms',
+        description: 'An account of how shared libraries and reading rooms changed access to news and books.',
+      },
+    ];
+
+    const list = document.querySelector('.list');
+    const dialog = document.querySelector('dialog');
+    const title = document.querySelector('#reading-title');
+    const description = document.querySelector('#reading-description');
+    let selected = 0;
+
+    const controls = readings.map((reading, index) => {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      const label = document.createElement('span');
+      const marker = document.createElement('span');
+      button.type = 'button';
+      button.className = 'reading-item';
+      label.textContent = reading.title;
+      marker.className = 'selection-indicator';
+      marker.setAttribute('aria-hidden', 'true');
+      marker.textContent = '✓';
+      button.append(label, marker);
+      button.addEventListener('click', () => selectReading(index));
+      item.append(button);
+      list.append(item);
+      return button;
+    });
+
+    function selectReading(index) {
+      selected = index;
+      controls.forEach((control, index) => control.setAttribute('aria-pressed', String(index === selected)));
+    }
+    selectReading(selected);
+
+    document.querySelector('#open-reading').addEventListener('click', () => {
+      title.textContent = readings[selected].title;
+      description.textContent = readings[selected].description;
+      dialog.showModal();
+    });
+
+    dialog.addEventListener('close', () => document.querySelector('#open-reading').focus());
+
+    const appearance = document.querySelector('#appearance');
+    const preferenceKey = 'reading-list-appearance';
+
+    function themeAtHour(hour) {
+      if (hour < 6 || hour >= 22) return 'night';
+      if (hour >= 20) return 'evening';
+      if (hour < 8 || hour >= 18) return 'transition';
+      return 'day';
+    }
+
+    function applyAppearance() {
+      const preference = appearance.value;
+      const theme = preference === 'auto' ? themeAtHour(new Date().getHours()) : preference;
+      document.documentElement.dataset.theme = theme;
+    }
+
+    try {
+      const saved = localStorage.getItem(preferenceKey);
+      if (Array.from(appearance.options).some(option => option.value === saved)) appearance.value = saved;
+    } catch { /* Automatic remains available without storage. */ }
+    appearance.addEventListener('change', () => {
+      applyAppearance();
+      try { localStorage.setItem(preferenceKey, appearance.value); }
+      catch { /* The current selection is still applied. */ }
+    });
+    document.addEventListener('visibilitychange', applyAppearance);
+    setInterval(applyAppearance, 60_000);
+    applyAppearance();
+  </script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+/* Example defaults for prototypes. Product theme layers own production values. */
+:root {
+  color-scheme: light;
+  --ds-font-body: system-ui, sans-serif;
+  --ds-font-heading: system-ui, sans-serif;
+  --ds-space-1: 0.375rem;
+  --ds-space-2: 0.75rem;
+  --ds-space-3: 1.25rem;
+  --ds-space-4: 2rem;
+  --ds-radius-control: 0.5rem;
+  --ds-radius-surface: 0.75rem;
+  --ds-duration-control: 220ms;
+  --ds-duration-enter: 280ms;
+  --ds-duration-exit: 220ms;
+  --ds-duration-fast: var(--ds-duration-control);
+  --ds-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ds-surface: #f8f8f8;
+  --ds-raised: #ffffff;
+  --ds-text: #222222;
+  --ds-muted: #585858;
+  --ds-border: #b7b7b7;
+  --ds-action: #5b5b5b;
+  --ds-on-action: #ffffff;
+  --ds-selection: #e4e4e4;
+  --ds-on-selection: #333333;
+  --ds-focus: var(--ds-action);
+}
+
+:root[data-theme="transition"] {
+  --ds-surface: #f6f6f6;
+  --ds-raised: #fbfbfb;
+  --ds-text: #191919;
+  --ds-muted: #464646;
+  --ds-border: #a2a2a2;
+  --ds-action: #505050;
+  --ds-selection: #d9d9d9;
+  --ds-on-selection: #272727;
+}
+
+:root[data-theme="evening"] {
+  color-scheme: dark;
+  --ds-surface: #1f1f1f;
+  --ds-raised: #2c2c2c;
+  --ds-text: #f5f5f5;
+  --ds-muted: #dadada;
+  --ds-border: #858585;
+  --ds-action: #bababa;
+  --ds-on-action: #1f1f1f;
+  --ds-selection: #3e3e3e;
+  --ds-on-selection: #f0f0f0;
+}
+
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --ds-surface: #151515;
+  --ds-raised: #252525;
+  --ds-text: #f7f7f7;
+  --ds-muted: #d3d3d3;
+  --ds-border: #818181;
+  --ds-action: #bebebe;
+  --ds-on-action: #1b1b1b;
+  --ds-selection: #353535;
+  --ds-on-selection: #efefef;
+}
